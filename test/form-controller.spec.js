@@ -2,6 +2,7 @@
 
 const fs = require( 'fs' );
 const http = require( 'http' );
+const path = require( 'path' );
 const chai = require( 'chai' );
 const expect = chai.expect;
 const app = require( '../config/express' );
@@ -57,6 +58,20 @@ describe( 'Form controller', () => {
 
             expect( response.status ).to.equal( 404 );
             expect( response.headers.get( 'content-type' ) ).to.contain( 'text/html' );
+        } );
+
+        it( 'returns an HTML 404 for a folder named like a media file', async () => {
+            const folder = path.resolve( __dirname, '../storage/forms/widgets-media/test-folder.png' );
+            fs.mkdirSync( folder );
+
+            try {
+                const response = await get( '/form/widgets/media/test-folder.png' );
+
+                expect( response.status ).to.equal( 404 );
+                expect( response.headers.get( 'content-type' ) ).to.contain( 'text/html' );
+            } finally {
+                fs.rmdirSync( folder );
+            }
         } );
 
         it( 'returns 404 for the manifest of a missing form', async () => {

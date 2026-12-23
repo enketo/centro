@@ -27,7 +27,13 @@ function _toNotFoundError( error ) {
 function _streamFile( filePath, type, res, next ) {
     fs.createReadStream( filePath )
         .on( 'open', () => res.type( type ) )
-        .on( 'error', error => next( _toNotFoundError( error ) ) )
+        .on( 'error', error => {
+            // A folder opens fine and only fails when it's read
+            if ( !res.headersSent ) {
+                res.removeHeader( 'Content-Type' );
+            }
+            next( _toNotFoundError( error ) );
+        } )
         .pipe( res );
 }
 
