@@ -60,7 +60,8 @@ if ( app.get( 'env' ) === 'development' ) {
     app.use( ( err, req, res, next ) => {
         const body = {
             code: err.status || 500,
-            message: err.message
+            message: err.message,
+            stack: err.stack
         };
         res.status( err.status || 500 );
         if ( res.get( 'Content-type' ) === 'application/json' ) {
@@ -72,10 +73,10 @@ if ( app.get( 'env' ) === 'development' ) {
 }
 
 app.use( ( err, req, res, next ) => {
+    // Unexpected errors can mention server paths, so only their status is shown
     const body = {
         code: err.status || 500,
-        message: err.message,
-        stack: err.stack
+        message: err.status ? err.message : 'Internal Server Error'
     };
     res.status( err.status || 500 );
     if ( res.get( 'Content-type' ) === 'application/json' ) {
