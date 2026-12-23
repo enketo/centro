@@ -1,5 +1,7 @@
 /* eslint-env mocha */
 
+const fs = require( 'fs' );
+const http = require( 'http' );
 const chai = require( 'chai' );
 const expect = chai.expect;
 const app = require( '../config/express' );
@@ -80,6 +82,41 @@ describe( 'Form controller', () => {
     } );
 
     describe( 'paths outside of the form storage', () => {
+        const createReadStream = fs.createReadStream;
+        let openedFiles;
+
+        beforeEach( () => {
+            openedFiles = [];
+            fs.createReadStream = ( filePath, ...args ) => {
+                openedFiles.push( filePath );
+                return createReadStream( filePath, ...args );
+            };
+        } );
+
+        afterEach( () => {
+            fs.createReadStream = createReadStream;
+        } );
+
+        // Sends the path as written, while fetch would resolve ".." and "%2E%2E" first
+        const getRaw = urlPath => new Promise( ( resolve, reject ) => {
+            const options = {
+                host: '127.0.0.1',
+                port: server.address().port,
+                path: urlPath,
+                agent: false,
+                signal: AbortSignal.timeout( 5000 )
+            };
+
+            http.get( options, response => {
+                let body = '';
+
+                response.setEncoding( 'utf8' );
+                response.on( 'data', chunk => { body += chunk; } );
+                response.on( 'end', () => resolve( { status: response.statusCode, body } ) );
+                response.on( 'error', reject );
+            } ).on( 'error', reject );
+        } );
+
         [
             '/form/widgets/media/..%2F..%2F..%2Fpackage.json',
             '/form/widgets/media/..%5C..%5C..%5Cpackage.json',
@@ -92,11 +129,11 @@ describe( 'Form controller', () => {
             '/form/widgets%00/form.xml',
         ].forEach( urlPath => {
             it( `refuses ${urlPath}`, async () => {
-                const response = await get( urlPath );
-                const body = await response.text();
+                const { status, body } = await getRaw( urlPath );
 
-                expect( response.status ).to.equal( 404 );
+                expect( status ).to.equal( 404 );
                 expect( body ).not.to.contain( '"name": "centro"' );
+                expect( openedFiles ).to.deep.equal( [] );
             } );
         } );
     } );
