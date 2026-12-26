@@ -2,6 +2,7 @@
 
 const { expect } = require( 'chai' );
 const fs = require( 'fs' );
+const libxmljs = require( 'libxmljs' );
 const path = require( 'path' );
 const formList = require( '../app/models/formList' );
 
@@ -36,6 +37,22 @@ describe( 'Form list', () => {
     it( 'returns no forms when only the filename matches', async () => {
         const list = await formList.get( baseUrl, filename );
         expect( list.root().childNodes() ).to.be.empty;
+    } );
+
+    it( 'matches the raw form ID and escapes it once in the list', async () => {
+        const specialFile = path.join( __dirname, '../storage/forms', filename + '-special.xml' );
+        const formId = `ação & "風" ${process.pid}`;
+        const encodedId = `ação &amp; &quot;風&quot; ${process.pid}`;
+        const xml = fs.readFileSync( file, 'utf8' ).replace( id, encodedId );
+        fs.writeFileSync( specialFile, xml, { flag: 'wx' } );
+        try {
+            const list = await formList.get( baseUrl, formId );
+            const doc = libxmljs.parseXml( list.toString() );
+            const ids = doc.find( '//*[local-name()="formID"]' ).map( node => node.text() );
+            expect( ids ).to.deep.equal( [ formId ] );
+        } finally {
+            fs.unlinkSync( specialFile );
+        }
     } );
 
     it( 'includes the form when no filter is supplied', async () => {
