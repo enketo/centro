@@ -25,18 +25,16 @@ function getXFormList( baseUrl, formId, verbose ) {
                 files.forEach( file => {
                     if ( file.indexOf( '.xml' ) >= 0 ) {
                         const id = file.substring( 0, file.length - 4 );
-                        // not efficient if formId provided
-                        // a database solution should query the database for only the record with the
-                        // requested formID
-                        //console.log( 'checking', formId, id, formId === id );
-                        //if ( formId && id === formId || !formId ) {
                         tasks.push( new Xform( id ).getProperties( baseUrl, verbose ) );
-                        //}
                     }
                 } );
                 return Promise.all( tasks )
                     .then( results => {
                         results.forEach( formObj => {
+                            // The instance ID can differ from the filename.
+                            if ( formId && formObj.formID !== formId ) {
+                                return;
+                            }
                             const xform = xforms.node( 'xform' );
                             for ( const property in formObj ) {
                                 xform.node( property, formObj[ property ] );
