@@ -83,13 +83,11 @@ class Xform {
     }
 
     _getFormId() {
-        let id = this.doc.get( '//xmlns:model/xmlns:instance/node()[@id]', this.namespaces );
-        if ( !id ) {
+        const instance = this.doc.get( '//xmlns:model/xmlns:instance/node()[@id]', this.namespaces );
+        if ( !instance ) {
             throw new Error( 'id attribute not found for form "' + this.id + '"' );
         }
-        // there has to be a better way to get this id and version...
-        id = id.getAttribute( 'id' ).toString();
-        return id.substring( 5, id.length - 1 );
+        return instance.getAttribute( 'id' ).value();
     }
 
     _getName() {
